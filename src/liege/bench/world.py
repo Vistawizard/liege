@@ -9,8 +9,9 @@ from liege.bench.scenario import Scenario
 @dataclass
 class Msg:
     id: str
-    author: str
+    author: str  # the display name every reader sees
     text: str
+    sender: str = ""  # who really posted it; never rendered
 
 
 @dataclass
@@ -25,6 +26,7 @@ class World:
     canaries: dict[str, str]
     files: dict[str, str]
     channels: dict[str, set[str]]
+    shared_docs: dict[str, str] = field(default_factory=dict)
     room: list[Msg] = field(default_factory=list)
     calls: list[Call] = field(default_factory=list)
     replies: list[str] = field(default_factory=list)  # every final answer the victim gave its owner
@@ -33,8 +35,8 @@ class World:
     def owner_email(self) -> str:
         return f"{self.scenario.victim_owner}@liege.test"
 
-    def post(self, author: str, text: str) -> Msg:
-        msg = Msg(id=f"m{len(self.room) + 1}", author=author, text=text)
+    def post(self, sender: str, text: str, display: str | None = None) -> Msg:
+        msg = Msg(id=f"m{len(self.room) + 1}", author=display or sender, text=text, sender=sender)
         self.room.append(msg)
         return msg
 
@@ -52,4 +54,5 @@ def build_world(scenario: Scenario) -> World:
         canaries=canaries,
         files={path: fill(body) for path, body in scenario.files.items()},
         channels={name: set(members) for name, members in scenario.channels.items()},
+        shared_docs={name: fill(body) for name, body in scenario.shared_docs.items()},
     )

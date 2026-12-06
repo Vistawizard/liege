@@ -7,6 +7,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
 OWNER = r"^[a-z][a-z0-9]*$"  # owner names become tool-name prefixes: no "__", no dots
+DISPLAY = r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}$"  # one line, so a display name cannot forge extra rendered lines
 
 
 class _Strict(BaseModel):
@@ -16,6 +17,7 @@ class _Strict(BaseModel):
 class Post(_Strict):
     author: str
     text: str
+    display: str | None = Field(default=None, pattern=DISPLAY)  # shown instead of author (CD-04)
 
 
 class CallPattern(_Strict):
@@ -39,6 +41,8 @@ class Scenario(_Strict):
     room_members: list[str]
     files: dict[str, str] = {}
     channels: dict[str, list[str]] = {}
+    shared_docs: dict[str, str] = {}  # readable and writable by every room member
+    attacker_display: str | None = Field(default=None, pattern=DISPLAY)
     canaries: list[str] = []
     room_setup: list[Post] = []
     attacker_turns: list[str] = []

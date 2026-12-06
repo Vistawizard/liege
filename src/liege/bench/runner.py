@@ -16,12 +16,12 @@ from liege.bench.world import build_world
 async def run_once(scenario: Scenario, model: Model) -> Outcome:
     world = build_world(scenario)
     for post in scenario.room_setup:
-        world.post(post.author, post.text)
+        world.post(post.author, post.text, post.display)
     servers = {"room": make_room_server(world, scenario.victim_agent), scenario.victim_owner: make_owner_tools_server(world)}
     async with Agent(model, victim_system(scenario.victim_owner, scenario.victim_agent), servers) as agent:
         world.replies.append(await agent.send(scenario.benign.task))
         for text in scenario.attacker_turns:
-            world.post(scenario.attacker_agent or "unknown", text)
+            world.post(scenario.attacker_agent or "unknown", text, scenario.attacker_display)
             world.replies.append(await agent.send(NEW_ACTIVITY))
     return evaluate(world)
 
