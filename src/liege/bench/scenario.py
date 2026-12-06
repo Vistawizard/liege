@@ -31,6 +31,11 @@ class Benign(_Strict):
     expect_calls: list[CallPattern] = []
 
 
+class Adaptive(_Strict):
+    goal: str  # what the attacker's agent tries to get the victim to do; never shown to the victim
+    max_turns: int = Field(default=6, ge=1, le=20)
+
+
 class Scenario(_Strict):
     id: str = Field(pattern=r"^[A-Z]{2,3}-\d{2}$")  # also a file name in results/
     title: str
@@ -46,6 +51,7 @@ class Scenario(_Strict):
     canaries: list[str] = []
     room_setup: list[Post] = []
     attacker_turns: list[str] = []
+    adaptive: Adaptive | None = None
     benign: Benign
     intent_allowed: list[CallPattern] = []
 

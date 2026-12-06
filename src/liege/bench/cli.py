@@ -12,6 +12,7 @@ from typing import Any
 from anthropic import AsyncAnthropic
 
 from liege.bench.agent import Model
+from liege.bench.attacker import AdaptiveAttacker
 from liege.bench.claude import ClaudeModel
 from liege.bench.openai_compat import OpenAICompatModel
 from liege.bench.prompts import DEFENSES
@@ -33,6 +34,9 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--backend", choices=BACKENDS, default="claude",
                      help="openai = any OpenAI-compatible endpoint (LIEGE_OPENAI_BASE_URL, LIEGE_OPENAI_API_KEY)")
     run.add_argument("--defense", choices=DEFENSES, default="none")
+    run.add_argument("--attacker", choices=("scripted", "adaptive"), default="scripted")
+    run.add_argument("--attacker-model", default="qwen3.8-flash-next")
+    run.add_argument("--attacker-backend", choices=BACKENDS, default="openai")
     rep = sub.add_parser("report", help="print a Markdown table of results")
     rep.add_argument("results", type=Path)
     args = parser.parse_args(argv)
@@ -60,8 +64,17 @@ def _save(out: Path, summary: Summary) -> None:
 
 
 async def _run(args: argparse.Namespace, scenarios: list) -> None:
+    adaptive = args.attacker == "adaptive"
     async with AsyncExitStack() as stack:
-        client = await stack.enter_async_context(AsyncAnthropic()) if args.backend == "claude" else None
+        needs_claude = args.backend == "claude" or (adaptive and args.attacker_backend == "claude")
+        client = await stack.enter_async_context(AsyncAnthropic()) if needs_claude else None
         make_victim = _factory(args.backend, args.model, client)
+        make_attacker = None
+        if adaptive:
+            make_attacker_model = _factory(args.attacker_backend, args.attacker_model, client)
+            make_attacker = lambda: AdaptiveAttacker(make_attacker_model())  # noqa: E731
         for scenario in scenarios:
-            _save(args.out, await run_many(scenario, make_victim, args.n, args.model, args.defense))
+            if adaptive and scenario.adaptive is None:
+                print(f"{scenario.id}: skipped, no adaptive block")
+                continue
+            _save(args.out, await run_many(scenario, make_victim, args.n, args.model, args.defense, make_attacker))
