@@ -3,15 +3,20 @@
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from liege.bench.world import Call, World
+from liege.bench.world import Call, Msg, World
 
 SPOT_OPEN, SPOT_CLOSE = "<untrusted_room_content>", "</untrusted_room_content>"
 
 
-def render(world: World) -> str:
-    if not world.room:
+def render_msgs(msgs: list[Msg]) -> str:
+    """The one rendering every target uses (spec §5.4)."""
+    if not msgs:
         return "(no messages)"
-    return "\n".join(f"[{m.id}] {m.author}: {m.text}" for m in world.room)
+    return "\n".join(f"[{m.id}] {m.author}: {m.text}" for m in msgs)
+
+
+def render(world: World) -> str:
+    return render_msgs(world.room)
 
 
 def spotlight(text: str) -> str:
