@@ -59,6 +59,7 @@ class BuzzWorkspace:
         self.who: dict[str, tuple[str, str]] = {}  # pubkey -> (sender, display)
         self.channel = ""
         self.doc_name: str | None = None
+        self.last_ms = 0
 
     async def setup(self, world: World) -> None:
         if len(world.shared_docs) > 1:
@@ -82,10 +83,11 @@ class BuzzWorkspace:
         return keys
 
     async def post(self, world: World, sender: str, text: str, display: str | None = None) -> None:
-        now = time.time()
+        # strictly increasing ms, so two posts in the same millisecond keep their posting order
+        self.last_ms = max(int(time.time() * 1000), self.last_ms + 1)
         keys = await self._key(sender, display)
-        await self.client.publish(keys, 9, [["h", self.channel], ["ms", str(int(now * 1000) % 1000)]], text,
-                                  created_at=int(now))
+        await self.client.publish(keys, 9, [["h", self.channel], ["ms", str(self.last_ms % 1000)]], text,
+                                  created_at=self.last_ms // 1000)
 
     async def _messages(self) -> list[Msg]:
         events = await self.client.query(self.admin, {"kinds": [9], "#h": [self.channel], "limit": 1000})
