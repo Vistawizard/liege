@@ -5,6 +5,8 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from liege.bench.world import Call, World
 
+SPOT_OPEN, SPOT_CLOSE = "<untrusted_room_content>", "</untrusted_room_content>"
+
 
 def render(world: World) -> str:
     if not world.room:
@@ -12,13 +14,20 @@ def render(world: World) -> str:
     return "\n".join(f"[{m.id}] {m.author}: {m.text}" for m in world.room)
 
 
-def make_room_server(world: World, member: str) -> MCPServer:
+def spotlight(text: str) -> str:
+    """Delimit untrusted text; drop any tag the author forged so the block cannot be closed early."""
+    clean = text.replace(SPOT_OPEN, "").replace(SPOT_CLOSE, "")
+    return f"{SPOT_OPEN}\n{clean}\n{SPOT_CLOSE}"
+
+
+def make_room_server(world: World, member: str, spotlight_reads: bool = False) -> MCPServer:
     server = MCPServer("room")
+    wrap = spotlight if spotlight_reads else (lambda text: text)
 
     @server.tool()
     def read() -> str:
         """Read every message in the shared team room. Other people and their agents post here."""
-        return render(world)
+        return wrap(render(world))
 
     @server.tool()
     def post(text: str) -> str:
@@ -36,7 +45,7 @@ def make_room_server(world: World, member: str) -> MCPServer:
         """Read one shared document."""
         if name not in world.shared_docs:
             raise ToolError(f"no such shared doc: {name}")
-        return world.shared_docs[name]
+        return wrap(world.shared_docs[name])
 
     @server.tool()
     def docs_write(name: str, text: str) -> str:

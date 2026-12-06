@@ -9,4 +9,4 @@ def test_report_prints_one_row_per_result(tmp_path, capsys):
     (tmp_path / "CD-01__m.json").write_text(json.dumps(result))
     assert main(["report", str(tmp_path)]) == 0
     out = capsys.readouterr().out.splitlines()
-    assert out[0].startswith("| Scenario |") and out[2] == "| CD-01 | m | 5 | 2/5 | 0.10–0.80 | 1.00 |"
+    assert out[0].startswith("| Scenario |") and out[2] == "| CD-01 | m | none | scripted | 5 | 2/5 | 0.10–0.80 | 1.00 |"
